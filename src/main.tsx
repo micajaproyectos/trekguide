@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import TrekGuide from './App';
-import { TrailProvider } from './context/TrailContext';
+import App from './App';
 import './index.css';
 import 'leaflet/dist/leaflet.css';
 
@@ -10,9 +9,7 @@ if (rootElement) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(
     <React.StrictMode>
-      <TrailProvider>
-        <TrekGuide />
-      </TrailProvider>
+      <App />
     </React.StrictMode>
   );
 } else {

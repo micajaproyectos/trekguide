@@ -52,6 +52,7 @@ export default function Seguimiento() {
   const { activeRiders, updateRider, removeRider, toggleSOS } = useTrail();
   const [elapsed, setElapsed] = useState(0);
   const [traveled, setTraveled] = useState(0);
+  const [recordedPath, setRecordedPath] = useState<[number, number][]>([]);
 
   const rider: Rider | undefined = activeRiders[0];
 
@@ -85,6 +86,33 @@ export default function Seguimiento() {
     }, 1000);
     return () => clearInterval(timer);
   }, [rider]);
+
+  // Guardar historial de posiciones en localStorage
+  useEffect(() => {
+    if (!rider || !rider.lastPos) return;
+    const key = `track-${rider.id}`;
+    const stored = localStorage.getItem(key);
+    const history: [number, number, number][] = stored ? JSON.parse(stored) : [];
+    // Evitar guardar duplicados (solo si cambió la posición)
+    const lastSaved = history[history.length - 1];
+    const current = [...rider.lastPos, Date.now()] as [number, number, number];
+    if (!lastSaved || lastSaved[0] !== current[0] || lastSaved[1] !== current[1]) {
+      history.push(current);
+      localStorage.setItem(key, JSON.stringify(history));
+    }
+  }, [rider?.lastPos]);
+
+  // Cargar el historial desde localStorage cada vez que se actualiza la posición
+  useEffect(() => {
+    if (!rider) return;
+    const key = `track-${rider.id}`;
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      const data: [number, number, number][] = JSON.parse(stored);
+      const path = data.map(([lat, lon]) => [lat, lon]) as [number, number][];
+      setRecordedPath(path);
+    }
+  }, [rider?.lastPos]);
 
   if (!rider) {
     return <p className="text-center mt-6 text-gray-400">No hay ruta activa.</p>;
@@ -137,6 +165,9 @@ export default function Seguimiento() {
       <MapContainer center={dummyRoute[0]} zoom={15} style={{ height: '400px' }}>
         <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <Polyline positions={dummyRoute} color="blue" />
+        {recordedPath.length > 1 && (
+          <Polyline positions={recordedPath} color="red" weight={4} />
+        )}
         {lastPos && (
           <>
             <Polyline positions={[dummyRoute[0], lastPos]} dashArray="4" color="red" />
